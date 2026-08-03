@@ -94,9 +94,9 @@ const Quizzquestion = ({playTimeq}) => {
         //puntuacion
         setacQuestion(acQuestion + 1);
         //console.log(acQuestion)
-        setPreguntasLength([...preguntasLength, responset[0]['Q' + (acQuestion + 1)]])
-        if (responset[0]['Q' + (acQuestion + 1)]) {
-            setRespuestas([responset[0]['A' + (acQuestion + 1) + '1'], responset[0]['A' + (acQuestion + 1) + '2'], responset[0]['A' + (acQuestion + 1) + '3'], responset[0]['A' + (acQuestion + 1) + '4']])
+        setPreguntasLength([...preguntasLength, responset['Q' + (acQuestion + 1)]])
+        if (responset['Q' + (acQuestion + 1)]) {
+            setRespuestas([responset['A' + (acQuestion + 1) + '1'], responset['A' + (acQuestion + 1) + '2'], responset['A' + (acQuestion + 1) + '3'], responset['A' + (acQuestion + 1) + '4']])
         }
         else {
             //console.log(responset[0]['Q1'])

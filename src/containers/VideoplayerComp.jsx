@@ -32,7 +32,7 @@ const VideoplayerComp = () => {
 
             {(videoWatched || btnHab)
                 ? (
-                    <div>
+                    <div className='vid-actions'>
                         <h2>Terminaste el vídeo</h2>
                         <span>Ahora puedes relizar el quizz</span>
                         <BtnNavQuizz />

@@ -1,33 +1,30 @@
-const IPSERVER_KEY = 'IPSERVER';
+const DEFAULT_BASE_URL = 'http://45.231.184.246:3000';
 
 function isIpAddress(value) {
   return /^(\d{1,3}\.){3}\d{1,3}$/.test(value);
 }
 
 function getBaseUrl() {
-  const ip = localStorage.getItem(IPSERVER_KEY);
-  if (!ip) return null;
-  const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-  const port = isIpAddress(ip) ? ':3000' : '';
-  return `${protocol}//${ip}${port}`;
-}
-
-function setServerIP(ip) {
-  localStorage.setItem(IPSERVER_KEY, ip);
+  return DEFAULT_BASE_URL;
 }
 
 function getServerIP() {
-  return localStorage.getItem(IPSERVER_KEY);
+  const ip = new URL(DEFAULT_BASE_URL).hostname;
+  return ip;
+}
+
+function setServerIP() {
+  console.warn('[Config] La IP del servidor es fija y no se puede cambiar en tiempo de ejecución.');
 }
 
 function clearServerIP() {
-  localStorage.removeItem(IPSERVER_KEY);
+  console.warn('[Config] La IP del servidor es fija y no se puede eliminar.');
 }
 
 async function testConnection(ip) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
-  const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+  const protocol = isIpAddress(ip) ? 'http:' : (window.location.protocol === 'https:' ? 'https:' : 'http:');
   const port = isIpAddress(ip) ? ':3000' : '';
   try {
     const response = await fetch(`${protocol}//${ip}${port}/prueba`, {
@@ -55,8 +52,8 @@ async function testConnection(ip) {
 function apiRequest(endpoint, options = {}) {
   const baseUrl = getBaseUrl();
   if (!baseUrl) {
-    console.error('[Config] No hay IP de servidor configurada. Ve a Login y configura la IP.');
-    return Promise.reject(new Error('No hay IP de servidor configurada'));
+    console.error('[Config] No hay URL de servidor configurada.');
+    return Promise.reject(new Error('No hay URL de servidor configurada'));
   }
   const url = `${baseUrl}${endpoint}`;
   console.log(`[API] ${options.method || 'GET'} ${url}`);
