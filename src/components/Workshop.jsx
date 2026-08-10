@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { getBaseUrl } from '../config';
 import { useNavigate } from 'react-router-dom';
+import { markTaller } from '../progressStore';
 import '../styles/pdfWorkshop.scss';
 import '../styles/global.scss';
 import '../styles/modals.scss';
@@ -41,6 +42,7 @@ const Workshop = () => {
         if (!info_acivity || !id_student) return;
          const id_acivity = info_acivity.id_actividad;
          const  id_students = id_student.student.id_estudiante
+        markTaller(id_acivity);
         axios({
             method: 'post',
             url: `${getBaseUrl()}/createEventos`,

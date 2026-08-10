@@ -4,6 +4,13 @@ import '../styles/testquestion.scss';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { getBaseUrl } from '../config';
+import { getStageStatus } from '../progressStore';
+
+const quizzCountOf = (act) => {
+    let n = 0;
+    while (act['Q' + (n + 1)] != null && act['Q' + (n + 1)] !== '') n++;
+    return n;
+};
 
 const Quizzquestion = ({playTimeq}) => {
     const [acQuestion, setacQuestion] = useState(1);
@@ -14,6 +21,8 @@ const Quizzquestion = ({playTimeq}) => {
     const [responset, setresponset] = useState(null);
     const [preguntasLength, setPreguntasLength] = useState([])
     const [respuestas, setRespuestas] = useState([]);
+    const [selectedAnswers, setSelectedAnswers] = useState([]);
+    const [alreadyDone, setAlreadyDone] = useState(false);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -33,45 +42,63 @@ const Quizzquestion = ({playTimeq}) => {
             e.preventDefault();
             e.returnValue = '¿Seguro que quieres recargar la página?';
         };
-        axios({
-            method: 'post',
-            url: `${getBaseUrl()}/loadActivity`,
-            data: {
-                id_actividad: id_qstudet,
-
-            }
-
-        }).then(function (response) {
-            console.log('[Quizzquestion] Actividad cargada:', response.data);
-            const activityData = response.data.activity || response.data;
-            console.log('[Quizzquestion] activityData keys:', Object.keys(activityData));
-            setresponset(activityData)
-            const r1 = activityData['A' + acQuestion + '1'];
-            console.log('[Quizzquestion] respuestas A11...A14:', r1, activityData['A12'], activityData['A13'], activityData['A14']);
-            setRespuestas([r1, activityData['A' + acQuestion + '2'], activityData['A' + acQuestion + '3'], activityData['A' + acQuestion + '4']])
-        }).catch(function (error) {
-            console.log('[Quizzquestion] Error cargando actividad:', error);
-        })
         const info_acivity = JSON.parse(localStorage.getItem("materia"));
         const id_student = JSON.parse(localStorage.getItem("login"));
         const id_acivity = info_acivity.id_actividad;
         const id_students = id_student.student.id_estudiante;
 
-        axios({
-            method: 'post',
-            url: `${getBaseUrl()}/createEventos`,
-            data: {
-                id_estudiante: id_students,
-                id_actividad: id_acivity,
-                paso: "3"
+        const verifyAndLoad = async () => {
+            try {
+                const response = await axios({
+                    method: 'post',
+                    url: `${getBaseUrl()}/loadActivity`,
+                    data: {
+                        id_actividad: id_qstudet,
 
+                    }
+
+                });
+                console.log('[Quizzquestion] Actividad cargada:', response.data);
+                const activityData = response.data.activity || response.data;
+                const examCount = Array.isArray(activityData.questions) ? activityData.questions.length : 0;
+                const qCount = quizzCountOf(activityData);
+                const status = await getStageStatus(id_acivity, qCount, examCount);
+                if (status.quizz) {
+                    console.log('[Quizzquestion] Quizz ya realizado, bloqueando');
+                    setAlreadyDone(true);
+                    return;
+                }
+                console.log('[Quizzquestion] activityData keys:', Object.keys(activityData));
+                console.log('[Quizzquestion] Datos quizz:', {
+                    Q1: activityData['Q1'],
+                    A11: activityData['A11'], A12: activityData['A12'], A13: activityData['A13'], A14: activityData['A14'],
+                    CA1: activityData['CA1']
+                });
+                setresponset(activityData)
+                const r1 = activityData['A' + acQuestion + '1'];
+                console.log('[Quizzquestion] respuestas A11...A14:', r1, activityData['A12'], activityData['A13'], activityData['A14']);
+                setRespuestas([r1, activityData['A' + acQuestion + '2'], activityData['A' + acQuestion + '3'], activityData['A' + acQuestion + '4']])
+
+                axios({
+                    method: 'post',
+                    url: `${getBaseUrl()}/createEventos`,
+                    data: {
+                        id_estudiante: id_students,
+                        id_actividad: id_acivity,
+                        paso: "3"
+
+                    }
+
+                }).then((response) => {
+                    console.log('[Quizzquestion] createEventos paso 3:', response.data);
+                }).catch((error) => {
+                    console.log('[Quizzquestion] error en createEventos paso 3:', error);
+                })
+            } catch (error) {
+                console.log('[Quizzquestion] Error cargando actividad:', error);
             }
-
-        }).then((response) => {
-            console.log('[Quizzquestion] createEventos paso 3:', response.data);
-        }).catch((error) => {
-            console.log('[Quizzquestion] error en createEventos paso 3:', error);
-        })
+        };
+        verifyAndLoad();
         window.addEventListener('beforeunload', handleBeforeUnload);
 
         return () => {
@@ -90,36 +117,33 @@ const Quizzquestion = ({playTimeq}) => {
 
 
 
-    function handleAnswSubmit(isCorrect, e) {
+    function handleAnswSubmit(selectedIndex, e) {
         //puntuacion
         setacQuestion(acQuestion + 1);
-        //console.log(acQuestion)
         setPreguntasLength([...preguntasLength, responset['Q' + (acQuestion + 1)]])
+        const valorCA = responset['CA' + acQuestion];
+        const correctIndex = (() => {
+            if (typeof valorCA === 'number') return valorCA - 1;
+            const s = String(valorCA).trim().toUpperCase();
+            if (/^[A-D]$/.test(s)) return s.charCodeAt(0) - 65;
+            if (/^\d+$/.test(s)) return Number(s) - 1;
+            return respuestas.findIndex(a => String(a).trim().toUpperCase() === s);
+        })();
+        const isCorrect = typeof selectedIndex === 'number' && selectedIndex >= 0 && selectedIndex === correctIndex;
+        console.log('[Quizzquestion] Click:', { selectedIndex, clave: 'CA' + acQuestion, valor: valorCA, correctIndex, isCorrect });
+        if (typeof selectedIndex === 'number' && selectedIndex >= 0) {
+            setSelectedAnswers((prev) => [...prev, 'ABCD'[selectedIndex] || '']);
+        }
         if (responset['Q' + (acQuestion + 1)]) {
             setRespuestas([responset['A' + (acQuestion + 1) + '1'], responset['A' + (acQuestion + 1) + '2'], responset['A' + (acQuestion + 1) + '3'], responset['A' + (acQuestion + 1) + '4']])
         }
         else {
-            //console.log(responset[0]['Q1'])
             setisFinish(true);
         }
         setrestTime(10)
         if (isCorrect) {
-            setpuntuacion(puntuacion + 1)
+            setpuntuacion((prev) => prev + 1)
         };
-
-        //estilos
-        //e.target.classList.add(isCorrect + 1 === responset[0]['CA'+ acQuestion] ? "correct" : "incorrect");
-        //cambiar a la sg pregunta
-
-        /* setTimeout(() => {
-            if (acQuestion === preguntas.length - 1) {
-                setisFinish(true);
-            }
-            else {
-                setacQuestion(acQuestion + 1);
-
-            }
-        }, 1000); */
     }
 
     useEffect(() => {
@@ -131,17 +155,16 @@ const Quizzquestion = ({playTimeq}) => {
         return () => clearInterval(intervalo);}
     }, [restTime, playTimeq]);
 
-    if (isFinish) {
-
+    useEffect(() => {
+        if (!isFinish) return;
         const info_acivity = JSON.parse(localStorage.getItem("materia"));
         const id_student = JSON.parse(localStorage.getItem("login"));
-        //console.log(info_matter);  const id_materia = info_matter.id_materiaActiva
+        if (!info_acivity || !id_student) return;
         const id_acivity = info_acivity.id_actividad;
         const id_students = id_student.student.id_estudiante;
-        //console.log(id_student);
-        //setQuizzNote((puntuacion*5)/preguntasLength.length);
-        var noteQuizz = ((puntuacion * 5) / preguntasLength.length);
-
+        const totalPreguntas = preguntasLength.length || 1;
+        const noteQuizz = ((puntuacion * 5) / totalPreguntas);
+        console.log('[Quizzquestion] Finalizando quizz, nota:', noteQuizz);
         axios({
             method: 'post',
             url: `${getBaseUrl()}/createEventos`,
@@ -149,13 +172,11 @@ const Quizzquestion = ({playTimeq}) => {
                 id_estudiante: id_students,
                 id_actividad: id_acivity,
                 paso: "3"
-
             }
-
         }).then((response) => {
-            console.log(response);
+            console.log('[Quizzquestion] createEventos paso 3:', response.data);
         }).catch((error) => {
-            console.log(error);
+            console.log('[Quizzquestion] error paso 3:', error);
         })
         axios({
             method: 'post',
@@ -164,31 +185,50 @@ const Quizzquestion = ({playTimeq}) => {
                 id_estudiante: id_students,
                 id_actividad: id_acivity,
                 paso: "5",
-                score_a: noteQuizz
-
+                score_a: noteQuizz,
+                answers: selectedAnswers
             }
-
         }).then((response) => {
-            console.log(response);
+            console.log('[Quizzquestion] createEventos paso 5:', response.data);
         }).catch((error) => {
-            console.log(error);
+            console.log('[Quizzquestion] error paso 5:', error);
         })
         axios({
             method: 'post',
             url: `${getBaseUrl()}/loadEvento`,
             data: {
                 id_estudiante: id_students,
-                id_actividad: id_acivity,
-
+                id_actividad: id_acivity
             }
-
         }).then((responseq) => {
-            localStorage.setItem("metricaq", JSON.stringify(responseq.data));
-            console.log("si entraa");
+            const returned = responseq.data;
+            if (returned && String(returned.id_actividad) === String(id_acivity)) {
+                localStorage.setItem("metricaq", JSON.stringify(returned));
+                console.log('[Quizzquestion] metricaq guardado:', returned);
+            } else {
+                console.warn('[Quizzquestion] loadEvento devolvió otra actividad:', returned && returned.id_actividad, 'esperada:', id_acivity);
+                const fallbackMetrica = { id_estudiante: id_students, id_actividad: id_acivity, paso: "5", score_a: noteQuizz };
+                localStorage.setItem("metricaq", JSON.stringify(fallbackMetrica));
+                console.log('[Quizzquestion] metricaq (fallback) guardado:', fallbackMetrica);
+            }
         }).catch((error) => {
-            console.log(error);
+            console.log('[Quizzquestion] error loadEvento:', error);
         })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isFinish])
 
+    if (alreadyDone) {
+        return (
+            <main className='test-container'>
+                <div className='up-cont'></div>
+                <h3 className="titulo-result">Actividad completada</h3>
+                <h1 className="titulo-end">Ya realizaste el quizz de esta actividad. Solo puedes hacerlo una vez. Puedes continuar en "Mis Materias".</h1>
+                <button onClick={() => navigate("/mySubjects")} className='pick-btn'>Mis Materias</button>
+            </main>
+        )
+    }
+
+    if (isFinish) {
         return (
             <main className='test-container'>
                 <div className='up-cont'></div>
@@ -196,9 +236,6 @@ const Quizzquestion = ({playTimeq}) => {
                 <button onClick={() => navigate("/mySubjects")} className='pick-btn'>Volver a mis materias</button>
             </main>
         )
-
-    } else {
-        console.log("fallo enviando evento metrica");
     }
 
 
@@ -221,7 +258,7 @@ const Quizzquestion = ({playTimeq}) => {
                             <button
                                 disabled={areDisable}
                                 key={i}
-                                onClick={(e) => handleAnswSubmit(respuestas.indexOf(respuesta), e)
+                                onClick={(e) => handleAnswSubmit(i, e)
                                 }>
                                 {respuesta}
                             </button>
@@ -236,7 +273,7 @@ const Quizzquestion = ({playTimeq}) => {
                                         onClick={(e) => {
                                             setrestTime(10);
                                             setareDisable(false);
-                                            handleAnswSubmit(false, e)
+                                            handleAnswSubmit(-1, e)
                                         }}>
                                         Continuar
                                     </button>

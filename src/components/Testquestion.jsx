@@ -3,6 +3,13 @@ import '../styles/testquestion.scss';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { getBaseUrl } from '../config';
+import { getStageStatus } from '../progressStore';
+
+const quizzCountOf = (act) => {
+    let n = 0;
+    while (act['Q' + (n + 1)] != null && act['Q' + (n + 1)] !== '') n++;
+    return n;
+};
 
 const Testquestion = ({playTime}) => {
     const [actQuestion, setActQuestion] = useState(0);
@@ -37,38 +44,46 @@ const Testquestion = ({playTime}) => {
         const id_student = JSON.parse(localStorage.getItem("login"));
         const id_acivity = info_acivity.id_actividad;
         const id_students = id_student.student.id_estudiante;
-        axios({
-            method: 'post',
-            url: `${getBaseUrl()}/createEventos`,
-            data: {
-                id_estudiante: id_students,
-                id_actividad: id_acivity,
-                paso: "9"
-            }
-        }).then((response) => {
-            console.log('[Testquestion] createEventos paso 9 response:', response.data);
-            if (response.data && response.data.mensaje === 'La evaluación ya ha sido respondida.'){
-                console.log('[Testquestion] Evaluación ya respondida');
-                setActivityCompleted(true);
-            } else{
-                console.log('[Testquestion] Cargando actividad...');
-                axios({
+
+        const verifyAndLoad = async () => {
+            try {
+                const response = await axios({
                     method: 'post',
                     url: `${getBaseUrl()}/loadActivity`,
                     data: {
                         id_actividad: id_tstudet,
                     }
-                }).then(function (response) {
-                    console.log('[Testquestion] Actividad cargada:', response.data);
-                    setResponsett(response.data.activity || response.data);
-                }).catch(function (error) {
-                    console.log('[Testquestion] Error cargando actividad:', error);
                 });
-            }
-        }).catch((error) => {
-            console.log('[Testquestion] Error en createEventos paso 9:', error);
-        });
+                console.log('[Testquestion] Actividad cargada:', response.data);
+                const activityData = response.data.activity || response.data;
+                const examCount = Array.isArray(activityData.questions) ? activityData.questions.length : 0;
+                const qCount = quizzCountOf(activityData);
+                const status = await getStageStatus(id_acivity, qCount, examCount);
+                if (status.examen) {
+                    console.log('[Testquestion] Examen ya realizado, bloqueando');
+                    setActivityCompleted(true);
+                    return;
+                }
+                setResponsett(activityData);
 
+                axios({
+                    method: 'post',
+                    url: `${getBaseUrl()}/createEventos`,
+                    data: {
+                        id_estudiante: id_students,
+                        id_actividad: id_acivity,
+                        paso: "9"
+                    }
+                }).then((response) => {
+                    console.log('[Testquestion] createEventos paso 9 response:', response.data);
+                }).catch((error) => {
+                    console.log('[Testquestion] Error en createEventos paso 9:', error);
+                });
+            } catch (error) {
+                console.log('[Testquestion] Error cargando actividad:', error);
+            }
+        };
+        verifyAndLoad();
 
         window.addEventListener('beforeunload', handleBeforeUnload);
 
@@ -108,55 +123,40 @@ const Testquestion = ({playTime}) => {
     }, [restTimet, playTime]);
 
     useEffect(() => {
-        if (!isFinisht && !activityCompleted) return;
+        if (!isFinisht) return;
         const info_acivity = JSON.parse(localStorage.getItem("materia"));
         const id_student = JSON.parse(localStorage.getItem("login"));
         if (!info_acivity || !id_student) return;
         const id_acivity = info_acivity.id_actividad;
         const id_students = id_student.student.id_estudiante;
 
-        if (activityCompleted) {
-            axios({
-                method: 'post',
-                url: `${getBaseUrl()}/createEventos`,
-                data: {
-                    id_estudiante: id_students,
-                    id_actividad: id_acivity,
-                    paso: "6",
-                    score_Ea: 1
-                }
-            }).then((response) => {
-            }).catch((error) => {
-            });
-        } else if (isFinisht) {
-            const noteTest = ((puntuaciont * 5) / (responsett?.questions?.length || 1));
-            axios({
-                method: 'post',
-                url: `${getBaseUrl()}/createEventos`,
-                data: {
-                    id_estudiante: id_students,
-                    id_actividad: id_acivity,
-                    paso: "6",
-                    score_Ea: noteTest,
-                    answers: selectedAnswers
-                }
-            }).then((response) => {
-            }).catch((error) => {
-            });
+        const noteTest = ((puntuaciont * 5) / (responsett?.questions?.length || 1));
+        axios({
+            method: 'post',
+            url: `${getBaseUrl()}/createEventos`,
+            data: {
+                id_estudiante: id_students,
+                id_actividad: id_acivity,
+                paso: "6",
+                score_Ea: noteTest,
+                answers: selectedAnswers
+            }
+        }).then((response) => {
+        }).catch((error) => {
+        });
 
-            axios({
-                method: 'post',
-                url: `${getBaseUrl()}/loadEvento`,
-                data: {
-                    id_estudiante: id_students,
-                    id_actividad: id_acivity,
-                }
-            }).then((responseq) => {
-                localStorage.setItem("metricaq", JSON.stringify(responseq.data));
-            }).catch((error) => {
-            });
-        }
-    }, [isFinisht, activityCompleted, puntuaciont, responsett?.questions?.length, selectedAnswers]);
+        axios({
+            method: 'post',
+            url: `${getBaseUrl()}/loadEvento`,
+            data: {
+                id_estudiante: id_students,
+                id_actividad: id_acivity,
+            }
+        }).then((responseq) => {
+            localStorage.setItem("metricaq", JSON.stringify(responseq.data));
+        }).catch((error) => {
+        });
+    }, [isFinisht, puntuaciont, responsett?.questions?.length, selectedAnswers]);
 
      if (activityCompleted) {
         return (

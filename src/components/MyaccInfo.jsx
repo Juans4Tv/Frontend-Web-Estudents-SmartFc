@@ -222,8 +222,9 @@ const handleSubmit = (event) => {
             apellido_estudiante: data.lnameAcc,
             correo_electronico: data.emailAcc, //Quitar esto para un get
             contrasena: data.passwordAcc,
-            //grado_estudiante: data.choseSchool,
-            nombre_colegio: data.chosegrade
+            grado_estudiante: data.chosegrade,
+            curso_estudiante: data.num || info_studiante.student.curso_estudiante,
+            nombre_usuario: info_studiante.student.nombre_usuario
         }
     }).then(function (response) {
         /*localStorage.setItem("myacc", JSON.stringify(response.data))
@@ -287,7 +288,7 @@ return (
                                 onBlur={handleBlur}>
                                 <option value="">Seleccione</option>
                                 {gradeAcc.map((grade) => (
-                                    <option key={grade.id} value={grade.id}>
+                                    <option key={grade.id_grado} value={grade.id_grado}>
                                         {grade.nombre_grado}
                                     </option>
                                 ))}

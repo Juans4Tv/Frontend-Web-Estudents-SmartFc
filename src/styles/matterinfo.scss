@@ -49,6 +49,21 @@ $tablet: 768px;
   text-align: right;
 }
 
+.progressBar {
+  flex: 1;
+  height: 12px;
+  background: var(--border-light);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--gradient-primary);
+  border-radius: var(--radius-full);
+  transition: width 0.5s ease;
+}
+
 .search-sh {
   display: flex;
   align-items: center;
