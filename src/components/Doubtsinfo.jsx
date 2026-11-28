@@ -28,7 +28,6 @@ export const Doubtsinfo = ({filter}) => {
         }).then((responsem) => {
             setresponsem(responsem.data.duda || responsem.data)
         }).catch((error) => {
-            console.log(error);
         })
     }, [idduda])
 
@@ -46,7 +45,6 @@ export const Doubtsinfo = ({filter}) => {
         }).then(function (response) {
             setresponseq(response.data)
         }).catch(function (error) {
-            console.log(error);
         })
     }, [])
 

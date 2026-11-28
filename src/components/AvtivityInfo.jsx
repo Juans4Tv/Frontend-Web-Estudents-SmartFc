@@ -3,6 +3,7 @@ import '../styles/matterinfo.scss';
 import axios from 'axios';
 import { getBaseUrl } from '../config';
 import { getActivityProgress } from '../progressStore';
+import { useNavigate } from 'react-router-dom';
 
 const normalizeList = (data) => {
   if (Array.isArray(data)) return data;
@@ -37,6 +38,7 @@ export const AvtivityInfo = () => {
     const [response, setresponse] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const navigate = useNavigate();
 
     useEffect(() => {
         const loadProgress = async () => {
@@ -56,14 +58,19 @@ export const AvtivityInfo = () => {
                 const events = normalizeList(eventsRes.data);
 
                 const answersByActivity = {};
+                const flagsByActivity = {};
                 events.forEach(ev => {
-                    if (!ev || ev.id_actividad == null || !Array.isArray(ev.answers) || ev.answers.length === 0) return;
+                    if (!ev || ev.id_actividad == null) return;
+                    if (ev.oculto === 1) return;
                     const key = String(ev.id_actividad);
-                    if (!answersByActivity[key]) answersByActivity[key] = {};
-                    const prev = answersByActivity[key][ev.answers.length];
-                    if (!prev || ev.answers.length >= prev.length) {
+                    if (Array.isArray(ev.answers) && ev.answers.length > 0) {
+                        if (!answersByActivity[key]) answersByActivity[key] = {};
                         answersByActivity[key][ev.answers.length] = ev.answers;
                     }
+                    if (!flagsByActivity[key]) flagsByActivity[key] = {};
+                    ['check_answer', 'check_fin', 'check_video', 'check_download'].forEach(f => {
+                        if (flagOn(ev[f])) flagsByActivity[key][f] = 1;
+                    });
                 });
 
                 const controller = new AbortController();
@@ -75,7 +82,6 @@ export const AvtivityInfo = () => {
                     }, { signal: controller.signal });
                     activities = normalizeList(activitiesRes.data);
                 } catch (err) {
-                    console.warn('[AvtivityInfo] loadAllActivitiesMovil falló, usando solo eventos:', err);
                     activities = [];
                 } finally {
                     clearTimeout(timeout);
@@ -86,14 +92,18 @@ export const AvtivityInfo = () => {
                     items = activities
                         .filter(act => act.id_actividad)
                         .map(act => {
-                            const answersByLen = answersByActivity[String(act.id_actividad)] || {};
+                            const key = String(act.id_actividad);
+                            const answersByLen = answersByActivity[key] || {};
+                            const flags = flagsByActivity[key] || {};
                             const local = getActivityProgress(act.id_actividad);
                             const available = availableStages(act);
                             const done = [];
-                            if (available.includes('video') && flagOn(local.check_video)) done.push('video');
-                            if (available.includes('quizz') && quizzCount(act) > 0 && answersByLen[quizzCount(act)]) done.push('quizz');
-                            if (available.includes('examen') && examCount(act) > 0 && answersByLen[examCount(act)]) done.push('examen');
-                            if (available.includes('taller') && flagOn(local.check_download)) done.push('taller');
+                            if (available.includes('video') && (flagOn(local.check_video) || flagOn(flags.check_video))) done.push('video');
+                            if (available.includes('quizz') && quizzCount(act) > 0 &&
+                                (flagOn(local.check_answer) || flagOn(flags.check_answer) || answersByLen[quizzCount(act)])) done.push('quizz');
+                            if (available.includes('examen') && examCount(act) > 0 &&
+                                (flagOn(local.check_fin) || flagOn(flags.check_fin) || answersByLen[examCount(act)])) done.push('examen');
+                            if (available.includes('taller') && (flagOn(local.check_download) || flagOn(flags.check_download))) done.push('taller');
                             const completado = available.length > 0 ? Math.round((done.length / available.length) * 100) : 0;
                             return {
                                 id_actividad: act.id_actividad,
@@ -114,9 +124,7 @@ export const AvtivityInfo = () => {
                 }
 
                 setresponse(items);
-                console.log('[AvtivityInfo] items:', items);
             } catch (err) {
-                console.error('[AvtivityInfo] Error al cargar el progreso:', err);
                 setError('Error al cargar el progreso');
             } finally {
                 setLoading(false);
@@ -136,7 +144,12 @@ export const AvtivityInfo = () => {
                 </div>
             )}
             {response.map((progress, indexp) => (
-                <div className='matterInfo' key={progress.id_actividad || indexp}>
+                <div
+                    className='matterInfo'
+                    key={progress.id_actividad || indexp}
+                    style={progress.done.length === 0 ? { cursor: 'default', opacity: 0.7 } : {}}
+                    onClick={progress.done.length > 0 ? () => navigate(`/retroalimentacion?id=${progress.id_actividad}`) : undefined}
+                >
                     <h2>Actividad: {progress.titulo_actividad} </h2>
                     {progress.done.length > 0 && (
                         <p>Completado: {progress.done.map(s => LABELS[s]).join(' · ')}</p>

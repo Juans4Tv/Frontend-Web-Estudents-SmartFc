@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import '../styles/header.scss';
 import '../styles/menubutton.scss';
 import logo from '../assets/logos/logoSinFondo.png';
@@ -19,28 +20,28 @@ const Header = () => {
                 <ul className='list'>
 
                     <li>
-                        <a className='x-short' href='/'>
+                        <Link className='x-short' to='/'>
                             <img src={logo} alt="logo" className="logo" />
-                        </a>
+                        </Link>
                     </li>
                     <li>
-                        <a className='med' href="/mySubjects">Mis Materias</a>
+                        <Link className='med' to="/mySubjects">Mis Materias</Link>
                     </li>
                     <li>
-                        <a className='short' href="/doubts">Dudas</a>
+                        <Link className='short' to="/doubts">Dudas</Link>
                     </li>
                     {/* <li>
-                        <a className='e-large' href="/downloads">Actividades Descargadas</a>
+                        <Link className='e-large' to="/downloads">Actividades Descargadas</Link>
                     </li> */}
                     <li>
-                        <a className='large' href="/rea">Contenido Rea</a>
+                        <Link className='large' to="/rea">Contenido Rea</Link>
                     </li>
                     <li>
-                        <a className='med' href="/activitys">Mi progreso</a>
+                        <Link className='med' to="/activitys">Mi progreso</Link>
                     </li>
                     {hasRunaSubject &&
                         <li>
-                            <a className='med' href="/translator">Traductor</a>
+                            <Link className='med' to="/translator">Traductor</Link>
                         </li>
                     }
                     <li className="dplast">
@@ -49,7 +50,7 @@ const Header = () => {
                             </button>
                             {isActive &&
                                 <div className="dropdown-content">
-                                    <a className="dropdown-content-a" href="/myAcount">Modificar Perfil</a>
+                                    <Link className="dropdown-content-a" to="/myAcount">Modificar Perfil</Link>
                                     <p className="dropdown-content-p" onClick={handleLogout}> Cerrar Sesión</p>
                                 </div>}
                         </div>
@@ -64,32 +65,32 @@ const Header = () => {
                     </li>
                     {isOpen === true && <ul className='list-mobile-menu' >
                         <li>
-                            <a className='x-short' href='/'>
+                            <Link className='x-short' to='/'>
                                 <img src={logo} alt="logo" className="logo" />
-                            </a>
+                            </Link>
                         </li>
                         <li>
-                            <a className='med' href="/mySubjects">Mis Materias</a>
+                            <Link className='med' to="/mySubjects">Mis Materias</Link>
                         </li>
                         <li>
-                            <a className='short' href="/doubts">Dudas</a>
+                            <Link className='short' to="/doubts">Dudas</Link>
+                        </li>
+                        {/* <li>
+                            <Link className='e-large' to="/downloads">Actividades Descargadas</Link>
+                        </li> */}
+                        <li>
+                            <Link className='large' to="/rea">Contenido Rea</Link>
                         </li>
                         <li>
-                            <a className='e-large' href="/downloads">Actividades Descargadas</a>
-                        </li>
-                        <li>
-                            <a className='large' href="/rea">Contenido Rea</a>
-                        </li>
-                        <li>
-                            <a className='med' href="/activitys">Actividades</a>
+                            <Link className='med' to="/activitys">Mi progreso</Link>
                         </li>
                         {hasRunaSubject &&
                             <li>
-                                <a className='med' href="/translator">Traductor</a>
+                                <Link className='med' to="/translator">Traductor</Link>
                             </li>
                         }
                         <li>
-                            <a className='e-large' href="/myAcount">Modificar Perfil</a>
+                            <Link className='e-large' to="/myAcount">Modificar Perfil</Link>
                         </li>
                         <li>
                             <p className='e-large' onClick={handleLogout}> Cerrar Sesión</p>

@@ -3,6 +3,7 @@ $mobile: 425px;
 $tablet: 768px;
 
 .matterInfo {
+  position: relative;
   padding: var(--space-6);
   margin: 0 0 var(--space-4);
   background: var(--bg-card);
@@ -11,11 +12,13 @@ $tablet: 768px;
   cursor: pointer;
   color: var(--text-secondary);
   transition: all var(--transition-base);
+  overflow: hidden;
 
   &:hover {
     box-shadow: var(--shadow-lg);
     border-color: var(--primary);
     transform: translateY(-2px);
+    background: var(--primary-bg);
   }
 }
 

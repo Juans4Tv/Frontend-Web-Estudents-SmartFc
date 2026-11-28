@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import '../styles/matterinfo.scss';
 import Modal from '../modals/Modal';
+import { purgeActivityProgress } from '../progressStore';
 import axios from 'axios';
 import { getBaseUrl } from '../config';
 
@@ -31,7 +32,6 @@ const Matterinfo = ({filter}) => {
             const filtered = response.data.filter(act => act.id_materiaActiva === info_subject.id_materiaActiva);
             setresponsem(filtered)
         }).catch((error) => {
-            console.error('[MatterInfo] Error cargando actividades:', error);
             setError(error.response?.data?.message || 'Error al cargar actividades');
         })
     }, [])
@@ -46,6 +46,14 @@ const Matterinfo = ({filter}) => {
     } 
     const handleMateria = (data) => {
         setOpenModal(true);
+        const retroData = {};
+        if (data.retroalimentacion) retroData.retroalimentacion = data.retroalimentacion;
+        if (data.questions) retroData.questions = data.questions;
+        let n = 1;
+        while (data['RQ' + n] != null) {
+            retroData['RQ' + n] = data['RQ' + n];
+            n++;
+        }
         localStorage.setItem('materia', JSON.stringify({
             id_actividad: data.id_actividad,
             id_colegio: data.id_colegio,
@@ -54,7 +62,8 @@ const Matterinfo = ({filter}) => {
             evaluacion: data.evaluacion,
             urlvideo: data.urlvideo || '',
             urltaller: data.urltaller || '',
-            titulo_actividad: data.titulo_actividad || ''
+            titulo_actividad: data.titulo_actividad || '',
+            ...retroData
         }))
         const info_acivity = JSON.parse(localStorage.getItem("materia"));
         const id_student = JSON.parse(localStorage.getItem("login"));
@@ -72,9 +81,12 @@ const Matterinfo = ({filter}) => {
                 
             }).then((responseq) => {
                 localStorage.setItem("metricaq", JSON.stringify(responseq.data));
+                const evs = Array.isArray(responseq.data) ? responseq.data : [];
+                if (evs.some(ev => ev && ev.oculto === 1)) {
+                    purgeActivityProgress(id_acivity);
+                }
                 //console.log("si entraa");
             }).catch((error) => {
-                console.log(error);
             })
     }
     //console.log(dataFilterAcc())

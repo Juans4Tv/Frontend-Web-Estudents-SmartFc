@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import '../styles/register.scss';
 import '../styles/global.scss';
 import reglogo from '../assets/logos/regssma.png';
@@ -8,6 +9,7 @@ import { getBaseUrl } from '../config';
 const Register = () => {
 
     const form = useRef(null);
+    const navigate = useNavigate();
     const [schoolReg, setschoolReg] = useState([]);
     const [gradesReg, setgradesReg] = useState([]);
     const [error, setError] = useState(" ");
@@ -32,7 +34,6 @@ const Register = () => {
         .then(data => {
             setschoolReg(data)
         }).catch(function (error) {
-            console.log(error)
         })
     }, [])
     //console.log(schoolReg);
@@ -43,169 +44,74 @@ const Register = () => {
         .then(data => {
             setgradesReg(data)
         }).catch(function (error) {
-            console.log(error)
         })
     }, [])
 
-    const handleChange = (event) => {
-        const { name, value, checked } = event.target;
-        if (name === "checkedreg") {
-            setFormReg((prevState) => ({
-                ...prevState,
-                [name]: checked
-            }));
-
-        } else {
-            //console.log(name);
-
-            setFormReg((prevState) => ({
-                ...prevState,
-                [name]: value
-            }));
-        }
-        /*axios(config)
-        .then((res) => {
-          if (res.data.res === false) {
-            this.setState({
-              validForm: false,
-              error: "Correo electrónico existente",
-            });
-          } else {
-            this.setState({
-              validForm: null,
-              error: "",
-            });
-          }
-        })
-        .catch((err) => {});
-    }*/
-    };
-
-
-    const handleBlur = () => {
+    const validarCampoReg = (name, value, estado) => {
         const namereg = /^[a-zA-Z]+(([',. -][a-zA-Z ])?[a-zA-Z]*)*$/;
         const lnamereg = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ]+(\s[a-zA-ZáéíóúÁÉÍÓÚñÑ]+)*$/;
         const emailreg = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
         const passreg = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
 
-        if (formReg.nameReg === '') {
-            setFormReg((prevState) => ({
-                ...prevState,
-                nameRError: 'El nombre es obligatorio'
-            }));
+        switch (name) {
+            case 'nameReg':
+                if (value === '') return ['nameRError', 'El nombre es obligatorio'];
+                if (!namereg.test(value)) return ['nameRError', 'Por favor ingrese un nombre válido.'];
+                return ['nameRError', ''];
+            case 'lnameReg':
+                if (value === '') return ['lnameRError', 'El apellido es obligatorio'];
+                if (!lnamereg.test(value)) return ['lnameRError', 'Por favor ingrese un apellido válido.'];
+                return ['lnameRError', ''];
+            case 'chosegrade':
+                return ['gradeRError', value === '' ? 'El grado es obligatorio.' : ''];
+            case 'choseSchool':
+                return ['schoolRError', value === '' ? 'El colegio es obligatorio.' : ''];
+            case 'emailReg':
+                if (value.trim() === '') return ['emailRError', 'El correo es obligatorio'];
+                if (!emailreg.test(value)) return ['emailRError', 'Por favor ingrese una dirección de correo electrónico válida.'];
+                return ['emailRError', ''];
+            case 'passwordReg':
+                if (value === '') return ['passRError', 'La contraseña es obligatoria'];
+                if (!passreg.test(value)) return ['passRError', 'Por favor ingrese una contraseña de 8 Caracteres, la menos un número y una letra.'];
+                return ['passRError', ''];
+            case 'cpasswordReg':
+                if (value !== estado.passwordReg) return ['cpasswordRegError', 'Las contraseñas no coinciden'];
+                return ['cpasswordRegError', ''];
+            case 'checkedreg':
+                return ['checkedRegError', !value ? 'Debe aceptar los términos y condiciones' : ''];
+            default:
+                return null;
         }
-        else if (!namereg.test(formReg.nameReg)) {
-            setFormReg((prevState) => ({
-                ...prevState,
-                nameRError: 'Por favor ingrese un nombre válido.'
-            }));
-        } else {
-            setFormReg((prevState => ({
-                ...prevState,
-                nameRError: ''
-            })));
-        }
-        if (formReg.lnameReg === '') {
-            setFormReg((prevState) => ({
-                ...prevState,
-                lnameRError: 'El apellido es obligatorio'
-            }));
-        }
-        else if (!lnamereg.test(formReg.lnameReg)) {
-            setFormReg((prevState) => ({
-                ...prevState,
-                lnameRError: 'Por favor ingrese un apellido válido.'
-            }));
-        } else {
-            setFormReg((prevState => ({
-                ...prevState,
-                lnameRError: ''
-            })));
-        }
-        if(formReg.chosegrade === ''){
-            setFormReg((prevState) => ({
-                ...prevState,
-                gradeRError: 'El grado es obligatorio.'
-            }));
-        }
-        else{
-            setFormReg((prevState) => ({
-                ...prevState,
-                gradeRError: ''
-            }));
-        } 
+    };
 
-        if(formReg.choseSchool === ''){
-            setFormReg((prevState) => ({
-                ...prevState,
-                schoolRError: 'El colegio es obligatorio.'
-            }));
-        }
-        else{
-            setFormReg((prevState) => ({
-                ...prevState,
-                schoolRError: ''
-            }));
-        } 
+    const aplicarErrorReg = (res) => {
+        if (!res) return;
+        const [key, msg] = res;
+        setFormReg((prev) => ({ ...prev, [key]: msg }));
+    };
 
-        if (formReg.emailReg.trim() === '') {
-            setFormReg((prevState) => ({
-                ...prevState,
-                emailRError: 'El correo es obligatorio'
-            }));
+    const validarRelacionados = (name, estado) => {
+        if (name === 'passwordReg' && estado.cpasswordReg !== '') {
+            aplicarErrorReg(validarCampoReg('cpasswordReg', estado.cpasswordReg, estado));
         }
-        else if (!emailreg.test(formReg.emailReg)) {
-            setFormReg((prevState) => ({
-                ...prevState,
-                emailRError: 'Por favor ingrese una dirección de correo electrónico válida.'
-            }));
-        } else {
-            setFormReg((prevState => ({
-                ...prevState,
-                emailRError: ''
-            })));
-        }
-        if (formReg.passwordReg === '') {
-            setFormReg((prevState) => ({
-                ...prevState,
-                passRError: 'La contraseña es obligatoria'
-            }));
-        }
-        else if (!passreg.test(formReg.passwordReg)) {
-            setFormReg((prevState) => ({
-                ...prevState,
-                passRError: 'Por favor ingrese una contraseña de 8 Caracteres, la menos un número y una letra.'
-            }));
-        } else {
-            setFormReg((prevState => ({
-                ...prevState,
-                passRError: ''
-            })));
-        }
-        if (formReg.cpasswordReg.trim() !== formReg.passwordReg) {
-            setFormReg((prevState => ({
-                ...prevState,
-                cpasswordRegError: 'Las contraseñas no coinciden'
-            })));
-        }
-        else {
-            setFormReg((prevState => ({
-                ...prevState,
-                cpasswordRegError: ''
-            })));
-        }
-        if (!formReg.checkedreg) {
-            setFormReg((prevState) => ({
-                ...prevState,
-                checkedRegError: 'Debe aceptar los términos y condiciones'
-            }));
-        }
-        else {
-            setFormReg((prevState => ({
-                ...prevState,
-                checkedRegError: ''
-            })));
-        }
+    };
+
+    const handleChange = (event) => {
+        const { name, value, checked } = event.target;
+        const val = name === 'checkedreg' ? checked : value;
+        const next = { ...formReg, [name]: val };
+        setFormReg(next);
+        aplicarErrorReg(validarCampoReg(name, val, next));
+        validarRelacionados(name, next);
+    };
+
+
+const handleBlur = (event) => {
+        const { name, value, checked } = event.target;
+        const val = name === 'checkedreg' ? checked : value;
+        const next = { ...formReg, [name]: val };
+        aplicarErrorReg(validarCampoReg(name, val, next));
+        validarRelacionados(name, next);
     };
 
 
@@ -248,13 +154,14 @@ const Register = () => {
                 throw new Error(errData.error || 'Error del servidor');
             }
             setSuccessR("Registro exitoso, ahora puedes iniciar sesion");
+            setTimeout(() => navigate('/'), 2000);
         } catch (error) {
             setError(error.message);
         }
     };
     const btndisabled = () => {
         if (formReg.nameRError || formReg.lnameRError || formReg.emailRError || formReg.passRError || formReg.cpasswordRegError || formReg.checkedRegError || formReg.schoolRError || formReg.gradeRError) return (true);
-        else if (formReg.namereg === "" || formReg.lnameReg === '' || formReg.emailReg === "" || formReg.passwordReg === "" || formReg.cpasswordReg === "" ) return (true);
+        else if (formReg.nameReg === "" || formReg.lnameReg === '' || formReg.emailReg === "" || formReg.passwordReg === "" || formReg.cpasswordReg === "" || formReg.chosegrade === "" || formReg.choseSchool === "") return (true);
         else return (false);
     }
     //console.log(formReg);

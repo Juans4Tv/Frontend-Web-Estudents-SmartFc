@@ -2,6 +2,7 @@
   "name": "web-students",
   "version": "0.1.0",
   "homepage": ".",
+  "proxy": "http://45.231.184.246:3000",
   "private": true,
   "dependencies": {
     "@testing-library/jest-dom": "^5.16.5",

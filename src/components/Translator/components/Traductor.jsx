@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { copyToClipboard } from '../../../utils/clipboard';
 
-const API_URL = 'http://localhost:4000/api';
+const API_URL = '/traductor';
 
 const Traductor = () => {
   // === ESTADOS ===
@@ -29,24 +30,21 @@ const Traductor = () => {
     setError('');
 
     try {
-      const token = localStorage.getItem('token');
-      const direction = isEspanolToRuna ? 'espanolToRuna' : 'runaToEspanol';
+      const direction = isEspanolToRuna ? 'es_kch' : 'kch_es';
 
       const response = await fetch(`${API_URL}/translate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: token } : {}),
         },
         body: JSON.stringify({ text, direction }),
       });
 
       const data = await response.json();
 
-      if (data.success) {
-        setTranslatedText(data.data.translated_text || data.data);
-      } else {
-        setError(data.error || 'Error en traducción');
+      setTranslatedText(data.translation);
+      if (!data.translation) {
+        setError(data.detail || 'Error en traducción');
       }
     } catch (err) {
       setError('No se pudo conectar al servidor');
@@ -66,7 +64,7 @@ const Traductor = () => {
   // === COPIAR AL PORTAPAPELES ===
   const handleCopy = async (textToCopy) => {
     try {
-      await navigator.clipboard.writeText(textToCopy);
+      await copyToClipboard(textToCopy);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {

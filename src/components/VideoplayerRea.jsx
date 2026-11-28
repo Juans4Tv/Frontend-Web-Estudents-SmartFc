@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactPlayer from 'react-player';
 import { getBaseUrl } from '../config';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 
 const VIDEO_EXTS = ['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv', '.flv', '.wmv', '.m4v', '.3gp'];
 const AUDIO_EXTS = ['.mp3', '.wav', '.ogg', '.aac', '.flac', '.wma', '.m4a'];
@@ -22,13 +23,8 @@ const VideoplayerRea = ({ onVideoEnd, playerRef, videoWatched }) => {
     useEffect(() => {
         const stored = JSON.parse(localStorage.getItem("video"));
         if (stored) {
-            const baseUrl = getBaseUrl();
-            let url = stored.urlrepositorio || '';
-            const repoIndex = url.indexOf('/repositorio');
-            if (repoIndex !== -1) {
-                url = baseUrl + url.substring(repoIndex);
-            }
-            setVideoData({ ...stored, urlrepositorio: url });
+            const url = resolveMediaUrl(stored.urlrepositorio, getBaseUrl());
+            setVideoData({ ...stored, urlrepositorio: url || '' });
         }
     }, [])
 

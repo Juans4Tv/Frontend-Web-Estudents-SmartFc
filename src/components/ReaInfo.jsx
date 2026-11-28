@@ -33,7 +33,6 @@ export const ReaInfo = ({filterGrado, filterMateria, filterTipo, filter, areasMa
       setresponser(response.data || [])
       localStorage.setItem("rea", JSON.stringify(response.data))
     }).catch((error) => {
-      console.log(error);
     })
   }, [])
 

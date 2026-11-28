@@ -50,18 +50,67 @@ const MyaccInfo = () => {
         }).then(function (response) {
             setgradeAcc(response.data)
         }).catch(function (error) {
-            console.log(error)
         })
     }, [])
 
+    const validarCampoAcc = (name, value, estado) => {
+        const nameacc = /^[a-zA-Z]+(([',. -][a-zA-Z ])?[a-zA-Z]*)*$/;
+        const lnameacc = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ]+(\s[a-zA-ZáéíóúÁÉÍÓÚñÑ]+)*$/;
+        const emailacc = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+        const passacc = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
+
+        switch (name) {
+            case 'nameAcc':
+                if (value === '') return ['nameAcError', 'El nombre es obligatorio'];
+                if (!nameacc.test(value)) return ['nameAcError', 'Por favor ingrese un nombre válido.'];
+                return ['nameAcError', ''];
+            case 'lnameAcc':
+                if (value === '') return ['lnameAcError', 'El apellido es obligatorio'];
+                if (!lnameacc.test(value)) return ['lnameAcError', 'Por favor ingrese un apellido válido.'];
+                return ['lnameAcError', ''];
+            case 'chosegrade':
+                return ['gradeAccError', value === '' ? 'El grado es obligatorio.' : ''];
+            case 'emailAcc':
+                if (value === '') return ['emailAcError', 'El correo electrónico es obligatorio'];
+                if (!emailacc.test(value)) return ['emailAcError', 'Por favor ingrese una dirección de correo electrónico válida.'];
+                return ['emailAcError', ''];
+            case 'passwordAcc':
+                if (value === '') return ['passAcError', 'La contraseña es obligatoria'];
+                if (!passacc.test(value)) return ['passAcError', 'Por favor ingrese una contraseña de 8 Caracteres, la menos un número y una letra.'];
+                return ['passAcError', ''];
+            case 'cpasswordAcc':
+                if (value !== estado.passwordAcc) return ['cpasswordAccError', 'Las contraseñas no coinciden'];
+                return ['cpasswordAccError', ''];
+            default:
+                return null;
+        }
+    };
+
+    const aplicarErrorAcc = (res) => {
+        if (!res) return;
+        const [key, msg] = res;
+        setFormAcc((prev) => ({ ...prev, [key]: msg }));
+    };
+
+    const validarConfirmAcc = (name, estado) => {
+        if (name === 'passwordAcc' && estado.cpasswordAcc !== '') {
+            aplicarErrorAcc(validarCampoAcc('cpasswordAcc', estado.cpasswordAcc, estado));
+        }
+    };
+
     const handleChange = (event) => {
         const { name, value } = event.target;
+        const next = { ...formAcc, [name]: value };
+        setFormAcc(next);
+        aplicarErrorAcc(validarCampoAcc(name, value, next));
+        validarConfirmAcc(name, next);
+    };
 
-        setFormAcc((prevState) => ({
-            ...prevState,
-            [name]: value
-        }));
-
+    const handleBlur = (event) => {
+        const { name, value } = event.target;
+        const next = { ...formAcc, [name]: value };
+        aplicarErrorAcc(validarCampoAcc(name, value, next));
+        validarConfirmAcc(name, next);
     };
     useEffect(() => {
         const info_studiante = JSON.parse(localStorage.getItem("login"));
@@ -82,117 +131,21 @@ const MyaccInfo = () => {
         if (info_studiante) {
             setGrade(grade_studet);
         };
-        if (info_studiante) {
+if (info_studiante) {
             setMail(mail_studet);
         };
 
+        setFormAcc({
+            nameAcc: name_studet,
+            lnameAcc: lname_studet,
+            emailAcc: mail_studet,
+            chosegrade: grade_studet,
+            passwordAcc: '',
+            cpasswordAcc: ''
+        });
+
 
     }, []);
-
-
-    const handleBlur = () => {
-        const nameacc = /^[a-zA-Z]+(([',. -][a-zA-Z ])?[a-zA-Z]*)*$/;
-        const lnameacc = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ]+(\s[a-zA-ZáéíóúÁÉÍÓÚñÑ]+)*$/;
-        const emailacc = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
-        const passacc = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
-
-        if (formAcc.nameAcc === '') {
-            setFormAcc((prevState) => ({
-                ...prevState,
-                nameAcError: 'El nombre es obligatorio',
-            }));
-        }
-        else if (!nameacc.test(formAcc.nameAcc)) {
-            setFormAcc((prevState) => ({
-                ...prevState,
-                nameAcError: 'Por favor ingrese un nombre válido.'
-            }));
-        }
-        else {
-            setFormAcc((prevState => ({
-                ...prevState,
-                nameAcError: ''
-            })));
-        }
-
-        if (formAcc.lnameAcc === '') {
-            setFormAcc((prevState) => ({
-                ...prevState,
-                lnameAcError: 'El apellido es obligatorio'
-            }));
-        }
-        else if (!lnameacc.test(formAcc.lnameAcc)) {
-            setFormAcc((prevState) => ({
-                ...prevState,
-                lnameAcError: 'Por favor ingrese un apellido válido.'
-            }));
-        } else {
-            setFormAcc((prevState => ({
-                ...prevState,
-                lnameAcError: ''
-            })));
-        }
-        if (formAcc.chosegrade === '') {
-            setFormAcc((prevState) => ({
-                ...prevState,
-                gradeAccError: 'El grado es obligatorio.'
-            }));
-        }
-        else {
-            setFormAcc((prevState) => ({
-                ...prevState,
-                gradeAccError: ''
-            }));
-        }
-
-    if (formAcc.emailAcc === '') {
-        setFormAcc((prevState) => ({
-            ...prevState,
-            emailAcError: 'El correo electrónico es obligatorio'
-        }));
-    }
-    else if (!emailacc.test(formAcc.emailAcc)) {
-        setFormAcc((prevState) => ({
-            ...prevState,
-            emailAcError: 'Por favor ingrese una dirección de correo electrónico válida.'
-        }));
-    } else {
-        setFormAcc((prevState => ({
-            ...prevState,
-            emailAcError: ''
-        })));
-    }
-    if (formAcc.passwordAcc === '') {
-        setFormAcc((prevState) => ({
-            ...prevState,
-            passAcError: 'La contraseña es obligatoria'
-        }));
-    }
-    else if (!passacc.test(formAcc.passwordAcc)) {
-        setFormAcc((prevState) => ({
-            ...prevState,
-            passAcError: 'Por favor ingrese una contraseña de 8 Caracteres, la menos un número y una letra.'
-        }));
-    } else {
-        setFormAcc((prevState => ({
-            ...prevState,
-            passAcError: ''
-        })));
-    }
-
-    if (formAcc.cpasswordAcc !== formAcc.passwordAcc) {
-        setFormAcc((prevState) => ({
-            ...prevState,
-            cpasswordAccError: 'Las contraseñas no coinciden'
-        }));
-    }
-    else {
-        setFormAcc((prevState => ({
-            ...prevState,
-            cpasswordAccError: ''
-        })));
-    }
-};
 
 
 const handleSubmit = (event) => {
@@ -221,7 +174,7 @@ const handleSubmit = (event) => {
             nombre_estudiante: data.nameAcc,
             apellido_estudiante: data.lnameAcc,
             correo_electronico: data.emailAcc, //Quitar esto para un get
-            contrasena: data.passwordAcc,
+            contrasena: data.passwordAcc || info_studiante.student.contrasena,
             grado_estudiante: data.chosegrade,
             curso_estudiante: data.num || info_studiante.student.curso_estudiante,
             nombre_usuario: info_studiante.student.nombre_usuario
@@ -233,13 +186,13 @@ const handleSubmit = (event) => {
         //console.log(response);
     }).catch(function (error) {
         setError(error.response.data);
-        console.log(error)
     })
 };
 
 const btnatldisabled = () => {
     if (formAcc.nameAcError || formAcc.lnameAcError || formAcc.emailAcError || formAcc.passAcError || formAcc.cpasswordAccError || formAcc.gradeAccError) return (true);
-    else if (formAcc.nameAcc === "" || formAcc.lnameAcc === "" || formAcc.emailAcc === "" || formAcc.passwordAcc === "" || formAcc.cpasswordAcc === "" || formAcc.chosegrade === "") return (true);
+    else if (formAcc.nameAcc === "" || formAcc.lnameAcc === "" || formAcc.emailAcc === "" || formAcc.chosegrade === "") return (true);
+    else if ((formAcc.passwordAcc === "" && formAcc.cpasswordAcc !== "") || (formAcc.passwordAcc !== "" && formAcc.cpasswordAcc === "")) return (true);
     else return (false);
 }
 //console.log(formAcc);
@@ -330,6 +283,7 @@ return (
                     </div>
                     <div className="inp-cpassact">
                         <input type="password" placeholder="Confirmar Contraseña" className="inp-cpasstxtact" name="cpasswordAcc"
+                            value={formAcc.cpasswordAcc}
                             onChange={handleChange}
                             onBlur={handleBlur} />
                         <label htmlFor="password" className="clabelcxact">Confirmar contraseña</label>

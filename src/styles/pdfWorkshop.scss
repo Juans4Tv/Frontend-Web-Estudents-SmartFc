@@ -16,6 +16,15 @@ $tablet: 768px;
   }
 }
 
+.title-pdf {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 .pdf-title {
   font-size: var(--text-2xl);
   font-weight: 700;

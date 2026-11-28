@@ -13,7 +13,6 @@ const FilterOption = () => {
         .then(data => {
             setresponse(data)
         }).catch((error) => {
-            console.log(error);
         })
     }, [])
 

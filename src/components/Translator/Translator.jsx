@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 
+import { copyToClipboard } from "../../utils/clipboard";
+
 import Header from "./components/Header";
 import Principal from "./components/Principal";
 import Traductor from "./components/Traductor";
@@ -105,17 +107,12 @@ export default function Translator() {
     setError("");
 
     try {
-      const token = localStorage.getItem("token");
-
-      const direction = isEspanolToRuna
-        ? "espanolToRuna"
-        : "runaToEspanol";
+      const direction = isEspanolToRuna ? "es_kch" : "kch_es";
 
       const response = await fetch(`${API_URL}/translate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token && { Authorization: token }),
         },
         body: JSON.stringify({
           text,
@@ -125,12 +122,9 @@ export default function Translator() {
 
       const data = await response.json();
 
-      if (data.success) {
-        setTranslatedText(
-          data.data.translated_text || data.data
-        );
-      } else {
-        setError(data.error || "Error en la traducción");
+      setTranslatedText(data.translation);
+      if (!data.translation) {
+        setError(data.detail || "Error en la traducción");
       }
     } catch {
       setError("No se pudo conectar al servidor");
@@ -158,13 +152,12 @@ export default function Translator() {
         );
       }
     } catch (e) {
-      console.log(e);
     }
   };
 
   const handleCopy = async (id, text) => {
   try {
-    await navigator.clipboard.writeText(text);
+    await copyToClipboard(text);
 
     setCopiedId(id);
 
@@ -173,7 +166,6 @@ export default function Translator() {
     }, 2000);
 
   } catch {
-    console.log("Error al copiar");
   }
 };
 

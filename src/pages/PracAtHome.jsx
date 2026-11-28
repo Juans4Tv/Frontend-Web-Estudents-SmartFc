@@ -8,25 +8,24 @@ import '../styles/modals.scss';
 import Information from '../components/Information';
 import VideoplayerComp from '../containers/VideoplayerComp';
 import { getBaseUrl } from '../config';
+import { markStageSent } from '../progressStore';
 
 const PracAtHome = () => {
-    console.log('[PracAtHome] Componente renderizado');
 
     useEffect(() => {
-        console.log('[PracAtHome] useEffect - inicio');
         const info_acivity = JSON.parse(localStorage.getItem("materia"));
         const id_student = JSON.parse(localStorage.getItem("login"));
-        console.log('[PracAtHome] materia:', info_acivity);
-        console.log('[PracAtHome] login:', id_student);
 
         if (!info_acivity || !id_student) {
-            console.log('[PracAtHome] Falta materia o login en localStorage');
             return;
         }
 
         const id_acivity = info_acivity.id_actividad;
         const id_students = id_student.student.id_estudiante
-        console.log('[PracAtHome] id_actividad:', id_acivity, 'id_estudiante:', id_students);
+
+        if (!markStageSent(id_students, id_acivity, 'inicio')) {
+            return;
+        }
 
         fetch(`${getBaseUrl()}/createEventos`, {
             method: 'POST',
@@ -34,12 +33,10 @@ const PracAtHome = () => {
             body: JSON.stringify({
                 id_estudiante: id_students,
                 id_actividad: id_acivity,
-                paso:"8"
+                check_inicio: 1
             })
         }).then((response) => {
-            console.log('[PracAtHome] createEventos ok:', response);
         }).catch((error) => {
-            console.log('[PracAtHome] createEventos error:', error);
         })
     }, [])
    /*  useEffect(() => {

@@ -9,7 +9,7 @@ import InfSubj from '../modals/InfSubj';
 const SubjetList = () => {
     const [filter, setFilter] = useState('');
     const[openInfo, setOpenInfo] = useState(false);
-    const handleChange = (e) => {console.log(e); setFilter(e.target.value)}
+    const handleChange = (e) => {setFilter(e.target.value)}
     
 
     return (

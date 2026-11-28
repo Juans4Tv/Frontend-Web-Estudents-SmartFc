@@ -1,71 +1,271 @@
-# Getting Started with Create React App
+# SmartFC - Plataforma Web para Estudiantes
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Aplicación web frontend para estudiantes de la plataforma **SmartFC**. Permite a los estudiantes iniciar sesión, consultar sus materias y actividades, reproducir contenido educativo, resolver quizzes y evaluaciones, revisar su progreso, gestionar dudas, acceder a contenido REA y, cuando aplica, usar el módulo de traductor.
 
-## Available Scripts
+Este proyecto fue creado con [Create React App](https://github.com/facebook/create-react-app) y utiliza React 18 con enrutamiento mediante `react-router-dom`.
 
-In the project directory, you can run:
+## Tabla de contenido
+
+- [Descripción general](#descripción-general)
+- [Funcionalidades principales](#funcionalidades-principales)
+- [Tecnologías utilizadas](#tecnologías-utilizadas)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Requisitos previos](#requisitos-previos)
+- [Instalación](#instalación)
+- [Configuración](#configuración)
+- [Ejecución en desarrollo](#ejecución-en-desarrollo)
+- [Scripts disponibles](#scripts-disponibles)
+- [Build de producción](#build-de-producción)
+- [Despliegue / proxy](#despliegue--proxy)
+- [Integración con backend](#integración-con-backend)
+- [Notas de funcionamiento](#notas-de-funcionamiento)
+- [Solución de problemas](#solución-de-problemas)
+
+## Descripción general
+
+**SmartFC Estudiantes** es la interfaz web orientada al estudiante. La aplicación consume un backend SmartFC para autenticación, carga de colegios/grados/materias/actividades, registro de eventos de aprendizaje, dudas y métricas de progreso.
+
+La navegación principal se organiza con `HashRouter`, lo que facilita el despliegue en entornos de hosting estático.
+
+## Funcionalidades principales
+
+### Acceso y sesión
+
+- **Inicio de sesión**: autenticación de estudiantes con correo electrónico y contraseña (`/loginEstudiante`).
+- **Registro**: creación de cuenta de estudiante seleccionando colegio y grado (`/loadAllSchools`, `/loadAllGrades`, `/createEstudiante`).
+- **Modo invitado**: acceso a una vista de invitado desde la pantalla de login.
+- **Verificación de servicio**: la pantalla de login consulta `/prueba` para indicar si el backend está disponible.
+- **Sesión local**: la información de login se guarda en `localStorage` bajo la clave `login`.
+
+### Módulos para estudiantes autenticados
+
+- **Inicio / Bienvenida**: resumen de las secciones disponibles en la plataforma.
+- **Mis Materias**: visualización de materias asignadas/activas.
+- **Mis Cursos / Actividades**: acceso a actividades y contenido asociado.
+- **Actividades prácticas**: reproducción de video, talleres, quizzes y evaluaciones.
+- **Quizzes y Tests**: resolución de preguntas con registro de eventos y retroalimentación.
+- **Mi Progreso**: consulta del progreso de actividades realizadas.
+- **Dudas**: consulta y creación de dudas asociadas a la experiencia del estudiante.
+- **Contenido REA**: exploración y visualización de recursos educativos abiertos.
+- **Mi Cuenta**: modificación de datos del perfil.
+- **Retroalimentación**: vista de retroalimentación de actividades/evaluaciones.
+- **Traductor**: módulo visible en el menú cuando `localStorage.hasRunaSubject === 'true'`.
+
+### Seguimiento de progreso
+
+El archivo `src/progressStore.js` gestiona parte del progreso local y la sincronización con métricas del backend:
+
+- Marca visualización de video (`check_video`).
+- Marca descarga/realización de taller (`check_download`).
+- Evita envíos duplicados de etapas por sesión usando `sessionStorage`.
+- Consulta métricas del estudiante mediante `/generateMetrica`.
+
+## Tecnologías utilizadas
+
+- **React** 18
+- **Create React App** / `react-scripts` 5
+- **React Router DOM** 6 (`HashRouter`)
+- **Axios** para algunas peticiones HTTP
+- **Fetch API** para otras peticiones HTTP
+- **Sass/SCSS** para estilos
+- **Framer Motion** para animaciones
+- **React Icons** para iconografía
+- **React Player** para reproducción de video
+- **Cloudflare Workers / Wrangler** (archivos `worker.js` y `wrangler.toml`) para un proxy CORS/backend opcional
+
+## Estructura del proyecto
+
+```text
+.
+├── public/                  # Archivos estáticos públicos (index.html, manifest, íconos)
+├── src/
+│   ├── assets/              # Imágenes, logos y recursos estáticos
+│   ├── components/          # Componentes reutilizables y vistas parciales
+│   │   ├── Translator/      # Módulo de traductor
+│   │   └── ui/              # Componentes UI base
+│   ├── containers/          # Contenedores/pantallas compuestas
+│   ├── context/             # Contextos de React (ej. VideoUrlProvider)
+│   ├── documents/           # Documentos/recursos locales
+│   ├── modals/              # Modales de la aplicación
+│   ├── pages/               # Páginas/rutas principales
+│   ├── routes/              # Definición de rutas de la app (App.jsx)
+│   ├── styles/              # Estilos SCSS globales y por componente
+│   ├── utils/               # Utilidades
+│   ├── config.js            # Configuración de URL base y helper de API
+│   ├── progressStore.js     # Manejo local/remoto de progreso
+│   ├── index.js             # Punto de entrada de React
+│   └── index.css            # Estilos base
+├── worker.js                # Worker/proxy Cloudflare hacia backend
+├── wrangler.toml            # Configuración Wrangler
+├── package.json             # Dependencias y scripts
+└── README.md
+```
+
+## Requisitos previos
+
+- **Node.js**: se recomienda una versión LTS compatible con `react-scripts@5` (generalmente Node 16+ o 18+).
+- **npm**: incluido con Node.js.
+- Acceso al **backend SmartFC** configurado en la aplicación, o un backend compatible con los endpoints esperados.
+
+> Nota: el repositorio incluye `node_modules/` y `build/` en el entorno local, pero en una instalación limpia solo necesitas `package.json` y `package-lock.json`.
+
+## Instalación
+
+1. Clona o descarga el repositorio.
+2. Abre una terminal en la raíz del proyecto.
+3. Instala las dependencias:
+
+```bash
+npm install
+```
+
+## Configuración
+
+### URL del backend
+
+Actualmente la URL base del backend está definida de forma fija en `src/config.js`:
+
+```js
+const DEFAULT_BASE_URL = 'http://45.231.184.246:3000';
+```
+
+Esta URL se utiliza por `getBaseUrl()` y por el helper `apiRequest()` para consumir el backend.
+
+Si necesitas apuntar a otro servidor, actualiza `DEFAULT_BASE_URL` en `src/config.js`.
+
+### Proxy de desarrollo (CRA)
+
+`package.json` incluye:
+
+```json
+"proxy": "http://45.231.184.246:3000"
+```
+
+Esto puede ayudar en desarrollo con Create React App, pero varias partes del código construyen URLs usando `getBaseUrl()` directamente.
+
+### Archivos de entorno
+
+El `.gitignore` contempla archivos `.env.local`, `.env.development.local`, `.env.test.local` y `.env.production.local`, pero el proyecto actualmente no incluye un `.env.example` ni lee variables de entorno para la URL del backend.
+
+## Ejecución en desarrollo
+
+Inicia el servidor de desarrollo con:
+
+```bash
+npm start
+```
+
+Luego abre:
+
+```text
+http://localhost:3000
+```
+
+La aplicación se recargará al guardar cambios. Los errores de lint/build aparecerán en consola.
+
+## Scripts disponibles
+
+En el directorio del proyecto puedes ejecutar:
 
 ### `npm start`
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Ejecuta la app en modo desarrollo.
 
 ### `npm test`
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Inicia el runner de pruebas en modo interactivo.
 
 ### `npm run build`
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Genera el build de producción en la carpeta `build/`.
 
 ### `npm run eject`
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Expone la configuración interna de Create React App. **Operación irreversible**; úsala solo si realmente necesitas personalizar la configuración.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Build de producción
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Para generar artefactos de producción:
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+```bash
+npm run build
+```
 
-## Learn More
+El resultado se genera en `build/`, con archivos optimizados y minificados listos para despliegue estático.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Despliegue / proxy
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Despliegue estático
 
-### Code Splitting
+Como la app usa `HashRouter`, puede desplegarse en servidores estáticos sin configuración especial de rewrites para rutas del cliente.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+### Cloudflare Worker (opcional)
 
-### Analyzing the Bundle Size
+El repositorio incluye:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+- `worker.js`: proxy que reenvía solicitudes al backend configurado y agrega cabeceras CORS.
+- `wrangler.toml`: configuración básica del worker (`smartfc-proxy`).
 
-### Making a Progressive Web App
+El worker apunta actualmente a:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+```js
+const BACKEND_URL = 'http://45.231.184.246:3000';
+```
 
-### Advanced Configuration
+Esto puede usarse como capa intermedia para manejo de CORS o enrutamiento, según la estrategia de despliegue.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## Integración con backend
 
-### Deployment
+La app consume endpoints del backend SmartFC. Algunos de los endpoints identificados en el código incluyen:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+- `GET /prueba` - verificación de disponibilidad del servicio.
+- `POST /loginEstudiante` - inicio de sesión.
+- `GET /loadAllSchools` - carga de colegios.
+- `GET /loadAllGrades` - carga de grados.
+- `GET /loadAllStudent` - consulta de estudiantes (usado en registro).
+- `POST /createEstudiante` - registro de estudiante.
+- `POST /loadAllSubjectActivesMovil` - materias activas.
+- `POST /loadAllActivitiesMovil` - actividades.
+- `GET/POST /loadAllcontents` - contenido REA.
+- `POST /createEventos` - registro de eventos de actividad.
+- `POST /generateMetrica` - métricas/progreso del estudiante.
+- `POST /loadDuda` / `POST /loadDudaStudents` / `POST /createDuda` - gestión de dudas.
+- `POST /uploadEstudiante` - actualización de perfil.
 
-### `npm run build` fails to minify
+> La lista anterior no es exhaustiva; el frontend contiene más llamadas según el módulo.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
-# webStudentsReact
+## Notas de funcionamiento
+
+- **Autenticación**: la app considera autenticado al usuario si existe `login` en `localStorage`.
+- **Rutas protegidas**: si no hay sesión, las rutas principales redirigen al login; con sesión se habilita el enrutamiento interno.
+- **Datos locales**: se usa `localStorage` para sesión/progreso y `sessionStorage` para evitar reenvíos de etapas.
+- **Recursos multimedia**: videos, talleres y contenido REA se resuelven a partir de URLs proporcionadas por el backend.
+- **Manual de usuario**: la bienvenida enlaza a `/pdf/usermanual.pdf`.
+
+## Solución de problemas
+
+### No puedo iniciar sesión o no carga información
+
+- Verifica que el backend configurado en `src/config.js` esté activo.
+- Comprueba la conectividad con el endpoint `/prueba`.
+- Revisa la consola del navegador para errores CORS, red o respuestas HTTP.
+
+### El frontend inicia, pero las peticiones fallan
+
+- Confirma que la IP/puerto del backend sea accesible desde tu máquina.
+- Si estás en un entorno diferente, actualiza `DEFAULT_BASE_URL` en `src/config.js`.
+- Revisa también `worker.js` y `package.json` si usas proxy/worker.
+
+### Cambios de configuración no se reflejan
+
+- Detén y vuelve a iniciar `npm start` después de modificar configuración.
+- Limpia caché del navegador si la sesión o recursos antiguos interfieren.
+
+### Problemas al instalar dependencias
+
+- Usa una versión de Node compatible con Create React App 5.
+- Elimina `node_modules` y reinstala si hay conflictos locales:
+
+```bash
+npm install
+```

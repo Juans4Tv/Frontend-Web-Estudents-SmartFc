@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { copyToClipboard } from '../../../utils/clipboard';
 
-const API_URL = 'http://localhost:4000/api';
+const API_URL = '/traductor';
 const COLORS = ['#FFC300', '#6A994E', '#E03244', '#1D82E6', '#6c2477', '#FFC300'];
 
 const DEFAULT_PALABRAS = [
@@ -31,15 +32,12 @@ const Diccionario = () => {
   const [letraSeleccionada, setLetraSeleccionada] = useState(null);
   const itemsPorPagina = 6;
 
-  // === CARGAR DICCIONARIO ===
-  const loadDictionary = async (search = '') => {
+  // === CARGAR DICCIONARIO (una sola vez, la lista completa) ===
+  const loadDictionary = async () => {
     try {
-      const url = search
-        ? `${API_URL}/dictionary?search=${encodeURIComponent(search)}`
-        : `${API_URL}/dictionary`;
-      const response = await fetch(url);
+      const response = await fetch(`${API_URL}/dictionary`);
       const data = await response.json();
-      
+
       if (data && data.length > 0) {
         setPalabras(
           data.map((p, i) => ({
@@ -47,7 +45,7 @@ const Diccionario = () => {
             color: COLORS[i % COLORS.length],
           }))
         );
-      } else if (!search) {
+      } else {
         setPalabras(DEFAULT_PALABRAS);
       }
     } catch (error) {
@@ -57,13 +55,13 @@ const Diccionario = () => {
   };
 
   useEffect(() => {
-    loadDictionary(searchTerm);
-  }, [searchTerm]);
+    loadDictionary();
+  }, []);
 
   // === FILTRADO ===
   const palabrasFiltradas = useMemo(() => {
     const busqueda = searchTerm.toLowerCase();
-    return palabras.filter((p) => {
+    const filtradas = palabras.filter((p) => {
       const cumpleBusqueda =
         (p.source || '').toLowerCase().includes(busqueda) ||
         (p.target || '').toLowerCase().includes(busqueda);
@@ -74,6 +72,18 @@ const Diccionario = () => {
 
       return cumpleBusqueda && cumpleLetra;
     });
+
+    if (!busqueda) return filtradas;
+
+    const score = (p) => {
+      const source = (p.source || '').toLowerCase();
+      const target = (p.target || '').toLowerCase();
+      if (source === busqueda || target === busqueda) return 2;
+      if (source.startsWith(busqueda) || target.startsWith(busqueda)) return 1;
+      return 0;
+    };
+
+    return [...filtradas].sort((a, b) => score(b) - score(a));
   }, [palabras, searchTerm, letraSeleccionada]);
 
   // === PAGINACIÓN ===
@@ -100,6 +110,13 @@ const Diccionario = () => {
     setPaginaActual(1);
   };
 
+  const handleInputChange = (e) => {
+    const valor = e.target.value;
+    setInputValue(valor);
+    setSearchTerm(valor);
+    setPaginaActual(1);
+  };
+
   const toggleLetra = (letra) => {
     setLetraSeleccionada(letraSeleccionada === letra ? null : letra);
     setPaginaActual(1);
@@ -108,7 +125,7 @@ const Diccionario = () => {
   // === COPIAR TEXTO ===
   const handleCopy = async (id, textToCopy) => {
     try {
-      await navigator.clipboard.writeText(textToCopy);
+      await copyToClipboard(textToCopy);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
@@ -460,7 +477,7 @@ const Diccionario = () => {
             className="search-input"
             placeholder="Buscar palabra..."
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
           />
         </div>

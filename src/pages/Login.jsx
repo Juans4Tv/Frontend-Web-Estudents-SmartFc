@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import '../styles/login.scss';
 import '../styles/global.scss';
 import logo from '../assets/logos/Logo-in.png';
@@ -38,46 +38,36 @@ const Login = () => {
             .finally(() => clearTimeout(timeout));
     }, []);
 
-    const handleChange = (event) => {
-        const { name, value } = event.target;
-        setFormLogin((prevState) => ({
-            ...prevState,
-            [name]: value
-        }));
+    const validarCampoLogin = (name, value) => {
+        const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+        if (name === 'usename') {
+            if (value === '') return ['emailError', 'El correo electrónico es obligatorio'];
+            if (!emailRegex.test(value)) return ['emailError', 'Por favor ingrese una dirección de correo electrónico válida.'];
+            return ['emailError', ''];
+        }
+        if (name === 'password') {
+            if (value === '') return ['passError', 'La contraseña es obligatoria'];
+            return ['passError', ''];
+        }
+        return null;
     };
 
-    const handleBlur = () => {
-        const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
-        if (formLogin.usename === '') {
-            setFormLogin((prevState) => ({
-                ...prevState,
-                emailError: 'El correo electrónico es obligatorio'
-            }));
-        }
-        else if (!emailRegex.test(formLogin.usename)) {
-            setFormLogin((prevState) => ({
-                ...prevState,
-                emailError: 'Por favor ingrese una dirección de correo electrónico válida.'
-            }));
-        }
-        else {
-            setFormLogin((prevState => ({
-                ...prevState,
-                emailError: ''
-            })));
-        }
-        if (formLogin.password === '') {
-            setFormLogin((prevState) => ({
-                ...prevState,
-                passError: 'La contraseña es obligatoria'
-            }));
-        }
-        else {
-            setFormLogin((prevState => ({
-                ...prevState,
-                passError: ''
-            })));
-        }
+    const aplicarErrorLogin = (res) => {
+        if (!res) return;
+        const [key, msg] = res;
+        setFormLogin((prev) => ({ ...prev, [key]: msg }));
+    };
+
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+        const next = { ...formLogin, [name]: value };
+        setFormLogin(next);
+        aplicarErrorLogin(validarCampoLogin(name, value));
+    };
+
+    const handleBlur = (event) => {
+        const { name, value } = event.target;
+        aplicarErrorLogin(validarCampoLogin(name, value));
     };
 
     const handleSubmit = (event) => {
@@ -87,7 +77,6 @@ const Login = () => {
             usename: formData.get('usename'),
             password: formData.get('password')
         };
-        console.log(`[Login] Intentando login con usuario: ${data.usename}`);
         fetch(`${require('../config').getBaseUrl()}/loginEstudiante`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -98,17 +87,14 @@ const Login = () => {
         }).then(async (response) => {
             if (!response.ok) {
                 const text = await response.text();
-                console.error(`[Login] Error ${response.status}:`, text);
                 throw new Error(text);
             }
             return response.json();
         }).then(function (data) {
             localStorage.setItem("login", JSON.stringify(data));
-            console.log('[Login] Login exitoso, recargando página...');
             window.location.reload();
         }).catch(function (error) {
             setError(error.message || 'No se pudo conectar al servidor');
-            console.error('[Login] Fallo en login:', error.message);
         });
     };
     const btnlogindisabled = () => {
@@ -167,7 +153,7 @@ const Login = () => {
                     )}
                 </div>
                 <div className="txtcuenta">
-                    ¿No tienes cuenta? <a name="linkRegister" className="txtreg" href="/register">Regístrate</a>
+                    ¿No tienes cuenta? <Link name="linkRegister" className="txtreg" to="/register">Regístrate</Link>
                 </div>
                 <div className="endlogin">
                     <img src={donwload} className="imapp" alt="App Movil" />

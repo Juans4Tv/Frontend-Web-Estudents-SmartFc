@@ -13,12 +13,13 @@ import Rea from '../pages/Rea';
 import Register from '../pages/Register';
 import NotFound from '../pages/NotFound';
 import '../styles/global.scss';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import PracAtHome from '../pages/PracAtHome';
 import PraAtQuizz from '../pages/PraAtQuizz';
 import PracAtSch from '../pages/PracAtSch';
 import PracAtTest from '../pages/PracAtTest';
 import PracAtHomeRea from '../pages/PracAtHomeRea';
+import Retroalimentacion from '../pages/Retroalimentacion';
 import Translator from '../components/Translator/Translator';
 
 const App = () => {
@@ -35,7 +36,7 @@ const App = () => {
     }, []) //Queremos que se ejecute sólo una vez, la 1era se renderiza
 
     return (
-        <BrowserRouter>
+        <HashRouter>
         <Layaout>
             {!isvalid && <Routes>
                 <Route path='/*' element ={ <Login/>} />
@@ -59,11 +60,12 @@ const App = () => {
             <Route exact path='/register' element ={ <Register/>} />
             <Route exact path="/" element = { <Home/>}/>
             <Route exact path="/translator" element = {<Translator/>} />
+            <Route exact path="/retroalimentacion" element = {<Retroalimentacion/>} />
             <Route path="*" element = {<NotFound/> } />
         </Routes>
         }
         </Layaout>
-        </BrowserRouter>
+        </HashRouter>
     );
 }
 
