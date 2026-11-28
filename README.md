@@ -1,270 +1,277 @@
-# SmartFC - Plataforma Web para Estudiantes
+# SmartFC - Student Web Platform
 
-Aplicación web frontend para estudiantes de la plataforma **SmartFC**. Permite a los estudiantes iniciar sesión, consultar sus materias y actividades, reproducir contenido educativo, resolver quizzes y evaluaciones, revisar su progreso, gestionar dudas, acceder a contenido REA y, cuando aplica, usar el módulo de traductor.
+Frontend web application for **SmartFC** students. It allows students to sign in, browse their subjects and activities, watch educational content, complete quizzes and tests, track progress, manage doubts, access OER/REA content, and use the translator module when available.
 
-Este proyecto fue creado con [Create React App](https://github.com/facebook/create-react-app) y utiliza React 18 con enrutamiento mediante `react-router-dom`.
+This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app) and uses React 18 with routing provided by `react-router-dom`.
 
-## Tabla de contenido
+## Live Deployment
 
-- [Descripción general](#descripción-general)
-- [Funcionalidades principales](#funcionalidades-principales)
-- [Tecnologías utilizadas](#tecnologías-utilizadas)
-- [Estructura del proyecto](#estructura-del-proyecto)
-- [Requisitos previos](#requisitos-previos)
-- [Instalación](#instalación)
-- [Configuración](#configuración)
-- [Ejecución en desarrollo](#ejecución-en-desarrollo)
-- [Scripts disponibles](#scripts-disponibles)
-- [Build de producción](#build-de-producción)
-- [Despliegue / proxy](#despliegue--proxy)
-- [Integración con backend](#integración-con-backend)
-- [Notas de funcionamiento](#notas-de-funcionamiento)
-- [Solución de problemas](#solución-de-problemas)
+The platform is currently running at:
 
-## Descripción general
+- **http://smartfc.unicauca.edu.co:3000/estudiantes/**
 
-**SmartFC Estudiantes** es la interfaz web orientada al estudiante. La aplicación consume un backend SmartFC para autenticación, carga de colegios/grados/materias/actividades, registro de eventos de aprendizaje, dudas y métricas de progreso.
+## Table of Contents
 
-La navegación principal se organiza con `HashRouter`, lo que facilita el despliegue en entornos de hosting estático.
+- [Live Deployment](#live-deployment)
+- [Overview](#overview)
+- [Main Features](#main-features)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Running in Development](#running-in-development)
+- [Available Scripts](#available-scripts)
+- [Production Build](#production-build)
+- [Deployment / Proxy](#deployment--proxy)
+- [Backend Integration](#backend-integration)
+- [How It Works](#how-it-works)
+- [Troubleshooting](#troubleshooting)
 
-## Funcionalidades principales
+## Overview
 
-### Acceso y sesión
+**SmartFC Students** is the student-facing web interface for the SmartFC platform. The application consumes a SmartFC backend for authentication, loading schools/grades/subjects/activities, recording learning events, doubts, and progress metrics.
 
-- **Inicio de sesión**: autenticación de estudiantes con correo electrónico y contraseña (`/loginEstudiante`).
-- **Registro**: creación de cuenta de estudiante seleccionando colegio y grado (`/loadAllSchools`, `/loadAllGrades`, `/createEstudiante`).
-- **Modo invitado**: acceso a una vista de invitado desde la pantalla de login.
-- **Verificación de servicio**: la pantalla de login consulta `/prueba` para indicar si el backend está disponible.
-- **Sesión local**: la información de login se guarda en `localStorage` bajo la clave `login`.
+Main navigation is organized with `HashRouter`, which makes deployment easier in static hosting environments.
 
-### Módulos para estudiantes autenticados
+## Main Features
 
-- **Inicio / Bienvenida**: resumen de las secciones disponibles en la plataforma.
-- **Mis Materias**: visualización de materias asignadas/activas.
-- **Mis Cursos / Actividades**: acceso a actividades y contenido asociado.
-- **Actividades prácticas**: reproducción de video, talleres, quizzes y evaluaciones.
-- **Quizzes y Tests**: resolución de preguntas con registro de eventos y retroalimentación.
-- **Mi Progreso**: consulta del progreso de actividades realizadas.
-- **Dudas**: consulta y creación de dudas asociadas a la experiencia del estudiante.
-- **Contenido REA**: exploración y visualización de recursos educativos abiertos.
-- **Mi Cuenta**: modificación de datos del perfil.
-- **Retroalimentación**: vista de retroalimentación de actividades/evaluaciones.
-- **Traductor**: módulo visible en el menú cuando `localStorage.hasRunaSubject === 'true'`.
+### Access and Session
 
-### Seguimiento de progreso
+- **Sign in**: student authentication with email and password (`/loginEstudiante`).
+- **Registration**: student account creation by selecting school and grade (`/loadAllSchools`, `/loadAllGrades`, `/createEstudiante`).
+- **Guest mode**: access to a guest view from the login screen.
+- **Service check**: the login screen queries `/prueba` to indicate whether the backend is available.
+- **Local session**: login information is stored in `localStorage` under the `login` key.
 
-El archivo `src/progressStore.js` gestiona parte del progreso local y la sincronización con métricas del backend:
+### Authenticated Student Modules
 
-- Marca visualización de video (`check_video`).
-- Marca descarga/realización de taller (`check_download`).
-- Evita envíos duplicados de etapas por sesión usando `sessionStorage`.
-- Consulta métricas del estudiante mediante `/generateMetrica`.
+- **Home / Welcome**: overview of the available sections in the platform.
+- **My Subjects**: view assigned/active subjects.
+- **My Courses / Activities**: access activities and related content.
+- **Practice Activities**: video playback, workshops, quizzes, and tests.
+- **Quizzes and Tests**: answer questions with event tracking and feedback.
+- **My Progress**: review progress for completed activities.
+- **Doubts**: view and create doubts related to the student's learning experience.
+- **REA Content**: browse and view Open Educational Resources.
+- **My Account**: update profile information.
+- **Feedback**: view feedback for activities/evaluations.
+- **Translator**: module shown in the menu when `localStorage.hasRunaSubject === 'true'`.
 
-## Tecnologías utilizadas
+### Progress Tracking
+
+The `src/progressStore.js` file manages part of the local progress and synchronization with backend metrics:
+
+- Marks video as watched (`check_video`).
+- Marks workshop download/completion (`check_download`).
+- Prevents duplicate stage submissions per session using `sessionStorage`.
+- Retrieves student metrics through `/generateMetrica`.
+
+## Tech Stack
 
 - **React** 18
 - **Create React App** / `react-scripts` 5
 - **React Router DOM** 6 (`HashRouter`)
-- **Axios** para algunas peticiones HTTP
-- **Fetch API** para otras peticiones HTTP
-- **Sass/SCSS** para estilos
-- **Framer Motion** para animaciones
-- **React Icons** para iconografía
-- **React Player** para reproducción de video
-- **Cloudflare Workers / Wrangler** (archivos `worker.js` y `wrangler.toml`) para un proxy CORS/backend opcional
+- **Axios** for some HTTP requests
+- **Fetch API** for other HTTP requests
+- **Sass/SCSS** for styling
+- **Framer Motion** for animations
+- **React Icons** for icons
+- **React Player** for video playback
+- **Cloudflare Workers / Wrangler** (`worker.js` and `wrangler.toml`) for an optional CORS/backend proxy
 
-## Estructura del proyecto
+## Project Structure
 
 ```text
 .
-├── public/                  # Archivos estáticos públicos (index.html, manifest, íconos)
+├── public/                  # Public static files (index.html, manifest, icons)
 ├── src/
-│   ├── assets/              # Imágenes, logos y recursos estáticos
-│   ├── components/          # Componentes reutilizables y vistas parciales
-│   │   ├── Translator/      # Módulo de traductor
-│   │   └── ui/              # Componentes UI base
-│   ├── containers/          # Contenedores/pantallas compuestas
-│   ├── context/             # Contextos de React (ej. VideoUrlProvider)
-│   ├── documents/           # Documentos/recursos locales
-│   ├── modals/              # Modales de la aplicación
-│   ├── pages/               # Páginas/rutas principales
-│   ├── routes/              # Definición de rutas de la app (App.jsx)
-│   ├── styles/              # Estilos SCSS globales y por componente
-│   ├── utils/               # Utilidades
-│   ├── config.js            # Configuración de URL base y helper de API
-│   ├── progressStore.js     # Manejo local/remoto de progreso
-│   ├── index.js             # Punto de entrada de React
-│   └── index.css            # Estilos base
-├── worker.js                # Worker/proxy Cloudflare hacia backend
-├── wrangler.toml            # Configuración Wrangler
-├── package.json             # Dependencias y scripts
+│   ├── assets/              # Images, logos, and static resources
+│   ├── components/          # Reusable components and partial views
+│   │   ├── Translator/      # Translator module
+│   │   └── ui/              # Base UI components
+│   ├── containers/          # Containers/composed screens
+│   ├── context/             # React contexts (e.g., VideoUrlProvider)
+│   ├── documents/           # Local documents/resources
+│   ├── modals/              # Application modals
+│   ├── pages/               # Main pages/routes
+│   ├── routes/              # App route definitions (App.jsx)
+│   ├── styles/              # Global and component SCSS styles
+│   ├── utils/               # Utilities
+│   ├── config.js            # Base URL configuration and API helper
+│   ├── progressStore.js     # Local/remote progress handling
+│   ├── index.js             # React entry point
+│   └── index.css            # Base styles
+├── worker.js                # Cloudflare Worker/proxy to backend
+├── wrangler.toml            # Wrangler configuration
+├── package.json             # Dependencies and scripts
 └── README.md
 ```
 
-## Requisitos previos
+## Prerequisites
 
-- **Node.js**: se recomienda una versión LTS compatible con `react-scripts@5` (generalmente Node 16+ o 18+).
-- **npm**: incluido con Node.js.
-- Acceso al **backend SmartFC** configurado en la aplicación, o un backend compatible con los endpoints esperados.
+- **Node.js**: an LTS version compatible with `react-scripts@5` is recommended (generally Node 16+ or 18+).
+- **npm**: included with Node.js.
+- Access to the **SmartFC backend** configured in the application, or a backend compatible with the expected endpoints.
 
-> Nota: el repositorio incluye `node_modules/` y `build/` en el entorno local, pero en una instalación limpia solo necesitas `package.json` y `package-lock.json`.
+> Note: the local workspace may include `node_modules/` and `build/`, but for a clean setup you only need `package.json` and `package-lock.json`.
 
-## Instalación
+## Installation
 
-1. Clona o descarga el repositorio.
-2. Abre una terminal en la raíz del proyecto.
-3. Instala las dependencias:
+1. Clone or download the repository.
+2. Open a terminal in the project root.
+3. Install dependencies:
 
 ```bash
 npm install
 ```
 
-## Configuración
+## Configuration
 
-### URL del backend
+### Backend URL
 
-Actualmente la URL base del backend está definida de forma fija en `src/config.js`:
+The backend base URL is currently hardcoded in `src/config.js`:
 
 ```js
 const DEFAULT_BASE_URL = 'http://45.231.184.246:3000';
 ```
 
-Esta URL se utiliza por `getBaseUrl()` y por el helper `apiRequest()` para consumir el backend.
+This URL is used by `getBaseUrl()` and by the `apiRequest()` helper to consume the backend.
 
-Si necesitas apuntar a otro servidor, actualiza `DEFAULT_BASE_URL` en `src/config.js`.
+If you need to point to a different server, update `DEFAULT_BASE_URL` in `src/config.js`.
 
-### Proxy de desarrollo (CRA)
+### Development Proxy (CRA)
 
-`package.json` incluye:
+`package.json` includes:
 
 ```json
 "proxy": "http://45.231.184.246:3000"
 ```
 
-Esto puede ayudar en desarrollo con Create React App, pero varias partes del código construyen URLs usando `getBaseUrl()` directamente.
+This can help during Create React App development, but several parts of the code build URLs directly using `getBaseUrl()`.
 
-### Archivos de entorno
+### Environment Files
 
-El `.gitignore` contempla archivos `.env.local`, `.env.development.local`, `.env.test.local` y `.env.production.local`, pero el proyecto actualmente no incluye un `.env.example` ni lee variables de entorno para la URL del backend.
+The `.gitignore` includes `.env.local`, `.env.development.local`, `.env.test.local`, and `.env.production.local`, but the project currently does not include an `.env.example` nor read environment variables for the backend URL.
 
-## Ejecución en desarrollo
+## Running in Development
 
-Inicia el servidor de desarrollo con:
+Start the development server with:
 
 ```bash
 npm start
 ```
 
-Luego abre:
+Then open:
 
 ```text
 http://localhost:3000
 ```
 
-La aplicación se recargará al guardar cambios. Los errores de lint/build aparecerán en consola.
+The app will reload when you save changes. Lint/build errors will appear in the console.
 
-## Scripts disponibles
+## Available Scripts
 
-En el directorio del proyecto puedes ejecutar:
+In the project directory, you can run:
 
 ### `npm start`
 
-Ejecuta la app en modo desarrollo.
+Runs the app in development mode.
 
 ### `npm test`
 
-Inicia el runner de pruebas en modo interactivo.
+Launches the test runner in interactive watch mode.
 
 ### `npm run build`
 
-Genera el build de producción en la carpeta `build/`.
+Builds the app for production into the `build/` folder.
 
 ### `npm run eject`
 
-Expone la configuración interna de Create React App. **Operación irreversible**; úsala solo si realmente necesitas personalizar la configuración.
+Exposes Create React App's internal configuration. **This is a one-way operation**; use it only if you really need to customize the build setup.
 
-## Build de producción
+## Production Build
 
-Para generar artefactos de producción:
+To generate production assets:
 
 ```bash
 npm run build
 ```
 
-El resultado se genera en `build/`, con archivos optimizados y minificados listos para despliegue estático.
+The output is generated in `build/`, with optimized and minified files ready for static deployment.
 
-## Despliegue / proxy
+## Deployment / Proxy
 
-### Despliegue estático
+### Static Deployment
 
-Como la app usa `HashRouter`, puede desplegarse en servidores estáticos sin configuración especial de rewrites para rutas del cliente.
+Since the app uses `HashRouter`, it can be deployed to static hosting without special rewrite rules for client-side routes.
 
-### Cloudflare Worker (opcional)
+### Cloudflare Worker (Optional)
 
-El repositorio incluye:
+The repository includes:
 
-- `worker.js`: proxy que reenvía solicitudes al backend configurado y agrega cabeceras CORS.
-- `wrangler.toml`: configuración básica del worker (`smartfc-proxy`).
+- `worker.js`: a proxy that forwards requests to the configured backend and adds CORS headers.
+- `wrangler.toml`: basic worker configuration (`smartfc-proxy`).
 
-El worker apunta actualmente a:
+The worker currently points to:
 
 ```js
 const BACKEND_URL = 'http://45.231.184.246:3000';
 ```
 
-Esto puede usarse como capa intermedia para manejo de CORS o enrutamiento, según la estrategia de despliegue.
+This can be used as an intermediate layer for CORS handling or routing, depending on the deployment strategy.
 
-## Integración con backend
+## Backend Integration
 
-La app consume endpoints del backend SmartFC. Algunos de los endpoints identificados en el código incluyen:
+The app consumes SmartFC backend endpoints. Some endpoints identified in the code include:
 
-- `GET /prueba` - verificación de disponibilidad del servicio.
-- `POST /loginEstudiante` - inicio de sesión.
-- `GET /loadAllSchools` - carga de colegios.
-- `GET /loadAllGrades` - carga de grados.
-- `GET /loadAllStudent` - consulta de estudiantes (usado en registro).
-- `POST /createEstudiante` - registro de estudiante.
-- `POST /loadAllSubjectActivesMovil` - materias activas.
-- `POST /loadAllActivitiesMovil` - actividades.
-- `GET/POST /loadAllcontents` - contenido REA.
-- `POST /createEventos` - registro de eventos de actividad.
-- `POST /generateMetrica` - métricas/progreso del estudiante.
-- `POST /loadDuda` / `POST /loadDudaStudents` / `POST /createDuda` - gestión de dudas.
-- `POST /uploadEstudiante` - actualización de perfil.
+- `GET /prueba` - service availability check.
+- `POST /loginEstudiante` - student sign-in.
+- `GET /loadAllSchools` - load schools.
+- `GET /loadAllGrades` - load grades.
+- `GET /loadAllStudent` - fetch students (used during registration).
+- `POST /createEstudiante` - student registration.
+- `POST /loadAllSubjectActivesMovil` - active subjects.
+- `POST /loadAllActivitiesMovil` - activities.
+- `GET/POST /loadAllcontents` - REA content.
+- `POST /createEventos` - activity event tracking.
+- `POST /generateMetrica` - student metrics/progress.
+- `POST /loadDuda` / `POST /loadDudaStudents` / `POST /createDuda` - doubts management.
+- `POST /uploadEstudiante` - profile update.
 
-> La lista anterior no es exhaustiva; el frontend contiene más llamadas según el módulo.
+> The list above is not exhaustive; the frontend contains additional calls depending on the module.
 
-## Notas de funcionamiento
+## How It Works
 
-- **Autenticación**: la app considera autenticado al usuario si existe `login` en `localStorage`.
-- **Rutas protegidas**: si no hay sesión, las rutas principales redirigen al login; con sesión se habilita el enrutamiento interno.
-- **Datos locales**: se usa `localStorage` para sesión/progreso y `sessionStorage` para evitar reenvíos de etapas.
-- **Recursos multimedia**: videos, talleres y contenido REA se resuelven a partir de URLs proporcionadas por el backend.
-- **Manual de usuario**: la bienvenida enlaza a `/pdf/usermanual.pdf`.
+- **Authentication**: the app considers a user authenticated if `login` exists in `localStorage`.
+- **Protected routes**: without a session, main routes redirect to login; with a session, internal routing is enabled.
+- **Local data**: `localStorage` is used for session/progress and `sessionStorage` to prevent duplicate stage submissions.
+- **Media resources**: videos, workshops, and REA content are resolved from URLs provided by the backend.
+- **User manual**: the welcome screen links to `/pdf/usermanual.pdf`.
 
-## Solución de problemas
+## Troubleshooting
 
-### No puedo iniciar sesión o no carga información
+### I cannot sign in or data does not load
 
-- Verifica que el backend configurado en `src/config.js` esté activo.
-- Comprueba la conectividad con el endpoint `/prueba`.
-- Revisa la consola del navegador para errores CORS, red o respuestas HTTP.
+- Verify that the backend configured in `src/config.js` is running.
+- Check connectivity to the `/prueba` endpoint.
+- Review the browser console for CORS, network, or HTTP response errors.
 
-### El frontend inicia, pero las peticiones fallan
+### The frontend starts, but requests fail
 
-- Confirma que la IP/puerto del backend sea accesible desde tu máquina.
-- Si estás en un entorno diferente, actualiza `DEFAULT_BASE_URL` en `src/config.js`.
-- Revisa también `worker.js` y `package.json` si usas proxy/worker.
+- Confirm that the backend IP/port is reachable from your machine.
+- If you are in a different environment, update `DEFAULT_BASE_URL` in `src/config.js`.
+- Also review `worker.js` and `package.json` if you use a proxy/worker.
 
-### Cambios de configuración no se reflejan
+### Configuration changes are not reflected
 
-- Detén y vuelve a iniciar `npm start` después de modificar configuración.
-- Limpia caché del navegador si la sesión o recursos antiguos interfieren.
+- Stop and restart `npm start` after changing configuration.
+- Clear browser cache if old session or resources interfere.
 
-### Problemas al instalar dependencias
+### Dependency installation issues
 
-- Usa una versión de Node compatible con Create React App 5.
-- Elimina `node_modules` y reinstala si hay conflictos locales:
+- Use a Node version compatible with Create React App 5.
+- Remove `node_modules` and reinstall if there are local conflicts:
 
 ```bash
 npm install
